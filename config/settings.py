@@ -10,10 +10,14 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
+from dotenv import load_dotenv
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
+ORS_API_KEY = os.environ.get("ORS_API_KEY", "")
 
 
 # Quick-start development settings - unsuitable for production
@@ -27,10 +31,16 @@ DEBUG = True
 
 ALLOWED_HOSTS = []
 
+# OSM tile servers require a Referer header. Django 6.1 defaults to
+# "same-origin", which strips it and makes the map tiles show "Access blocked".
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
 
 # Application definition
 
 INSTALLED_APPS = [
+    "rest_framework",
+    "routing",
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -124,4 +134,21 @@ MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
+}
+
+# --- Fuel route API ---
+ORS_PROFILE = os.environ.get("ORS_PROFILE", "driving-car")  # or "driving-hgv" for trucks
+FUEL_MAX_RANGE_MILES = 500
+FUEL_MPG = 10
+FUEL_MAX_OFF_ROUTE_MILES = 10  # station coords are city centres, so allow some slack
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "api_cache",
+    }
+}
+
+REST_FRAMEWORK = {
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
